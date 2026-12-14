@@ -1,0 +1,100 @@
+<div id="orbite-pelican">
+  <div class="orb-stage">
+    <video aria-label="鎏金鹈鹕骑行片段" muted playsinline loop preload="none" poster="POSTER_DATA"></video>
+    <canvas role="img" aria-label="日蚀光环前，金属鹈鹕踩动钻石自行车。拖动可转动视角，双击返回全景。"></canvas>
+  </div>
+  <div class="orb-bar">
+  <div class="viz-row">
+    <button type="button" data-act="play" aria-label="暂停" class="btn"><i data-lucide="pause" aria-hidden="true"></i></button>
+    <button type="button" data-act="tour" class="btn btn-primary"><i data-lucide="film" aria-hidden="true"></i><span>电影巡游</span></button>
+    <button type="button" data-act="orbit" class="btn" aria-pressed="false"><i data-lucide="orbit" aria-hidden="true"></i>环绕</button>
+  </div>
+  <div class="orb-choices">
+    <select aria-label="灯光" class="form-select" data-act="light">
+      <option value="0">日蚀金</option>
+      <option value="1">极光蓝</option>
+      <option value="2">玫瑰金</option>
+    </select>
+    <select aria-label="镜头" class="form-select" data-act="view">
+      <option value="0">全景</option>
+      <option value="1">侧影</option>
+      <option value="2">羽翼</option>
+      <option value="3">传动</option>
+      <option value="4">晶轮</option>
+    </select>
+  </div>
+  </div>
+  <span class="sr-only" aria-live="polite"></span>
+</div>
+<style>
+#orbite-pelican{display:grid;gap:calc(var(--font-size-base)*.66);grid-template-columns:minmax(0,1fr)}
+#orbite-pelican .orb-stage{aspect-ratio:1.42;position:relative;isolation:isolate}
+#orbite-pelican .orb-stage>*{position:absolute;width:100%;height:100%;inset:0;display:block;object-fit:cover}
+#orbite-pelican .orb-stage canvas{touch-action:none;cursor:grab}
+#orbite-pelican .orb-stage canvas.is-dragging{cursor:grabbing}
+#orbite-pelican .orb-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:calc(var(--font-size-base)*.72)}
+#orbite-pelican .orb-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--font-size-base)*.58);flex:0 1 calc(var(--font-size-base)*16.7)}
+#orbite-pelican .viz-row{justify-content:center}
+#orbite-pelican [hidden]{display:none!important}
+@media(max-width:580px){#orbite-pelican .orb-stage{aspect-ratio:1.06}}
+@media(max-width:420px){#orbite-pelican .orb-stage{aspect-ratio:.94}}
+</style>
+<script src="THREE_DATA"></script>
+<script>
+(()=>{
+/* ATELIER_SOURCE */
+/* MOTION_SOURCE */
+const root=document.getElementById('orbite-pelican');
+const q=selector=>root.querySelector(selector), action=key=>q('[data-act="'+key+'"]');
+const canvas=q('canvas'), fallback=q('video');
+const play=action('play'),film=action('tour'),around=action('orbit'),lamp=action('light'),view=action('view');
+const ann=q('.sr-only');
+let app,lastIcon='';
+function icon(isPlaying){
+  const key=isPlaying?'pause':'play';
+  if(lastIcon===key)return;
+  lastIcon=key;
+  const elem=document.createElement('i');elem.setAttribute('data-lucide',key);elem.setAttribute('aria-hidden','true');
+  play.replaceChildren(elem);
+  play.setAttribute('aria-label',isPlaying?'暂停':'播放');
+  if(window.lucide)lucide.createIcons({attrs:{width:16,height:16}});
+}
+function sync(s,save){
+  around.setAttribute('aria-pressed',s.orbit);
+  film.querySelector('span').textContent=s.movie?'退出巡游':'电影巡游';
+  lamp.value=s.lamp;view.value=s.view;icon(s.running);
+  if(s.movie){ann.textContent='第 '+(s.chapter+1)+' 幕';}
+  if(save&&app&&window.openai?.setWidgetState){
+    window.openai.setWidgetState({modelContent:{灯光:lamp.selectedOptions[0].text,镜头:view.selectedOptions[0].text},privateContent:app.snapshot()}).catch(()=>{});
+  }
+}
+try{
+  const sculpture=makePelican(canvas,THREE);
+  app=orbitGallery(canvas,sculpture,{inline:true,onChange:sync,
+    layout:(w,h,focus,film)=>({cx:.5,cy:.533-focus*.028,span:1.016}),
+    afterFrame:()=>{if(!fallback.hidden)fallback.hidden=true;}
+  });
+  play.onclick=app.play;
+  film.onclick=()=>app.state.movie?app.endFilm():app.startFilm();
+  around.onclick=app.switchOrbit;
+  lamp.onchange=()=>app.light(+lamp.value);
+  view.onchange=()=>app.select(+view.value);
+  app.restore(window.openai?.widgetState?.privateContent||{});
+  window.addEventListener('openai:set_globals',e=>{
+    const val=e.detail?.globals?.widgetState?.privateContent;
+    if(val)app.restore(val);
+  });
+}catch(err){
+  canvas.hidden=true;q('.orb-bar').hidden=true;
+  fallback.addEventListener('error',()=>{
+    const still=document.createElement('img');still.src=fallback.poster;
+    still.alt='鎏金鹈鹕骑钻石自行车';still.style.objectFit='contain';
+    fallback.replaceWith(still);
+  });
+  fallback.src='LOOP_DATA';fallback.controls=true;
+  fallback.style.objectFit='contain';
+  fallback.style.backgroundColor='var(--background)';
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)fallback.play().catch(()=>{});
+}
+})();
+</script>

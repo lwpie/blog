@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>鎏金鹈鹕 · The Gilded Pelican</title>
+<meta name="theme-color" content="#0b0a0e">
+<link rel="stylesheet" href="gallery.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+  <symbol id="orb" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><ellipse cx="12" cy="12" rx="11" ry="4.6" transform="rotate(-32 12 12)"/><circle cx="19.6" cy="5" r="1.7" fill="currentColor"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
+  <symbol id="mini" viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/></symbol>
+  <symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7zm-9 5 9 5 9-5m-9 5v10"/></symbol>
+  <symbol id="camera" viewBox="0 0 24 24"><path d="M2.5 8q0-1.5 1.5-1.5h4l1.5-2.5h5L16 6.5h4q1.5 0 1.5 1.5v10q0 1.5-1.5 1.5H4q-1.5 0-1.5-1.5z"/><circle cx="12" cy="12.9" r="4.1"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.6 20 12 7 19.4z" fill="currentColor" stroke-width="0"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="3.4" d="M8.4 5v14M15.6 5v14"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-6-6 6 6-6 6"/></symbol>
+  <symbol id="recenter" viewBox="0 0 24 24"><path d="M3.5 5v5h5M4 10a8.3 8.3 0 1 1 1.3 7"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="mouse" viewBox="0 0 24 24"><rect x="5.3" y="2" width="13.4" height="20" rx="6.7"/><path d="M12 6v4"/></symbol>
+  <symbol id="drag" viewBox="0 0 24 24"><path d="M3 12h18M7 8l-4 4 4 4m10 0 4-4-4-4M12 3v18m-4-14 4-4 4 4m0 10-4 4-4-4"/></symbol>
+  <symbol id="chevron" viewBox="0 0 24 24"><path d="M8 5l8 7-8 7"/></symbol>
+  <symbol id="add" viewBox="0 0 24 24"><path d="M4 12h16m-8-8v16"/></symbol>
+  <symbol id="sub" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+</defs></svg>
+<main id="museum" data-tone="0">
+  <div id="art">
+    <div id="still" aria-hidden="true"></div>
+    <canvas id="metal" aria-label="鎏金鹈鹕骑着钻石自行车。拖动旋转视角，滚轮或双指缩放，双击返回全景。" role="img"></canvas>
+  </div>
+  <div id="shade"></div>
+  <header>
+    <div class="mark">
+      <svg viewBox="0 0 50 54" fill="none" aria-hidden="true">
+        <path d="M25 2 48 25 25 52 2 25Z" stroke="currentColor" stroke-width="1.25"/>
+        <path d="m11 22 12 22 3-12 16-4-12-2-5-6-6-.4 3 3 4 2-2 2Z" fill="currentColor"/>
+        <path d="M10 24 22 43 13 28m1-10 9 5-6-6m5 20 4-8 11 .2" stroke="currentColor" stroke-width="1.2"/>
+        <circle cx="27.8" cy="24.1" r="1.06" fill="#1d1814"/>
+      </svg>
+      <div><b>ATELIER ORBITE</b><small>KINETIC SCULPTURE</small></div>
+    </div>
+    <div class="tools standard">
+      <div class="tones" role="group" aria-label="灯光">
+        <button data-lamp="0" aria-label="日蚀金" aria-pressed="true"><i></i><span>日蚀金<small>ECLIPSE</small></span></button>
+        <button data-lamp="1" aria-label="极光蓝" aria-pressed="false"><i></i><span>极光蓝<small>AURORA</small></span></button>
+        <button data-lamp="2" aria-label="玫瑰金" aria-pressed="false"><i></i><span>玫瑰金<small>ROSE</small></span></button>
+      </div>
+      <button class="sq" id="glb" title="导出动画模型 (GLB)" aria-label="导出动画模型 GLB"><svg><use href="#cube"/></svg></button>
+      <button class="sq" id="photo" title="保存画面 (S)" aria-label="保存画面"><svg><use href="#camera"/></svg></button>
+      <button class="sq" id="fs" title="全屏 (F)" aria-label="全屏"><svg><use href="#expand"/></svg></button>
+    </div>
+    <div class="tour-tools film-only">
+      <button id="prev" aria-label="上一幕"><svg><use href="#chevron"/></svg></button>
+      <button id="next" aria-label="下一幕"><span>下一幕</span><svg><use href="#chevron"/></svg></button>
+      <button id="exit"><svg><use href="#close"/></svg>退出</button>
+    </div>
+  </header>
+  <div class="hero standard">
+    <div class="inscription"><i></i> ÉTUDE <span>01</span> <em></em> MÉCANIQUE</div>
+    <h1><span>The Gilded</span><strong>PELICAN</strong></h1>
+    <h2>鎏金鹈鹕<em></em>钻石单车</h2>
+    <dl>
+      <div><dt>金属羽片</dt><dd>132</dd></div>
+      <div><dt>前齿盘</dt><dd>42<span>T</span></dd></div>
+      <div><dt>链条节数</dt><dd>84</dd></div>
+    </dl>
+    <div class="cta">
+      <button id="tour"><i><svg><use href="#play"/></svg></i><span>电影巡游<small>CINEMATIC TOUR</small></span><svg class="arr"><use href="#arrow"/></svg></button>
+      <button id="orbit" aria-pressed="false"><svg><use href="#orb"/></svg><span>自动环绕<small>AUTO ORBIT</small></span></button>
+    </div>
+    <div class="help"><span><svg><use href="#drag"/></svg>拖动旋转</span><span><svg><use href="#mouse"/></svg>滚轮缩放</span><span><kbd>空格</kbd>播放 / 暂停</span></div>
+  </div>
+  <aside class="standard" aria-label="视角">
+    <button id="plus" class="sq" aria-label="放大" title="放大 (+)"><svg><use href="#add"/></svg></button>
+    <button id="minus" class="sq" aria-label="缩小" title="缩小 (-)"><svg><use href="#sub"/></svg></button>
+    <button id="home" class="sq" aria-label="回到全景" title="回到全景 (R)"><svg><use href="#recenter"/></svg></button>
+  </aside>
+  <footer class="standard">
+    <div class="views" role="group" aria-label="镜头选择">
+      <div class="section"><small>VIEW</small>镜头</div>
+      <button data-view="0" aria-pressed="true"><i>01</i><span>全景<small>HERO</small></span></button>
+      <button data-view="1" aria-pressed="false"><i>02</i><span>侧影<small>PROFILE</small></span></button>
+      <button data-view="2" aria-pressed="false"><i>03</i><span>羽翼<small>PLUMAGE</small></span></button>
+      <button data-view="3" aria-pressed="false"><i>04</i><span>传动<small>DRIVETRAIN</small></span></button>
+      <button data-view="4" aria-pressed="false"><i>05</i><span>晶轮<small>CRYSTAL</small></span></button>
+    </div>
+    <div class="playback">
+      <span class="rpm"><i></i><span id="cadence">40</span> RPM</span>
+      <button id="speed" title="切换播放速度" aria-label="切换播放速度">1.0×</button>
+      <button class="sq" data-pause aria-label="暂停" title="暂停 (空格)"><svg><use href="#pause"/></svg></button>
+    </div>
+  </footer>
+  <div class="cinema film-only">
+    <div aria-live="polite" id="act"><small></small><h3></h3><em></em></div>
+    <div class="timeline">
+      <button data-pause aria-label="暂停"><svg><use href="#pause"/></svg></button>
+      <time id="time">00:00</time>
+      <div class="rail"><div id="fill"></div><input id="scrub" min="0" max="27" step=".02" type="range" aria-label="电影进度" value="0"></div>
+      <time>00:27</time>
+    </div>
+  </div>
+  <p id="status" aria-live="polite" class="sr"></p>
+  <div class="fallback" hidden></div>
+</main>
+<script src="optics.min.js"></script>
+<script src="atelier.js"></script>
+<script src="motion.js"></script>
+<script src="export.js"></script>
+<script src="museum.js"></script>
+</body>
+</html>

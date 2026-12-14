@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>铂金鹈鹕骑钻石单车</title>
+<meta name="claude:search" content="一件实时 WebGL 动态雕塑：镜面铂金鹈鹕蹬着钻石自行车从日蚀光环前骑过，可拖拽环绕、切换三种灯光氛围、播放六幕电影巡游。全部几何与材质由 three.js 和自定义 GLSL 着色器程序化生成，没有模型文件和贴图。深色舞台、金色高光的 3D 展示页，也就是“鹈鹕骑自行车”测试的三维版本。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..800;1,6..96,400..800&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+SC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* layout: a full-bleed WebGL stage; type holds the left third, controls sit on the edges */
+  --bg: #060508;
+  --ink: #f4efe6;
+  --ink-2: rgba(244, 239, 230, 0.68);
+  --ink-3: rgba(244, 239, 230, 0.40);
+  --line: rgba(244, 239, 230, 0.16);
+  --panel: rgba(10, 8, 12, 0.58);
+  --accent: #f2c57c;
+  --accent-ink: #1b1205;
+  --display: "Bodoni Moda", "Didot", "Bodoni 72", "Noto Serif SC", serif;
+  --cjk: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  --mono: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --pad: clamp(16px, 2.4vw, 36px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 14px; line-height: 1.5;
+  overflow: hidden; -webkit-font-smoothing: antialiased;
+}
+#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
+#gl:active { cursor: grabbing; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.mono { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+#ui { position: fixed; inset: 0; pointer-events: none; transition: opacity 0.6s ease; }
+#ui > * { pointer-events: none; }
+#ui::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6, 5, 8, 0.66) 0%, rgba(6, 5, 8, 0.34) 28%, rgba(6, 5, 8, 0) 50%), linear-gradient(0deg, rgba(6, 5, 8, 0.86) 0%, rgba(6, 5, 8, 0.42) 11%, rgba(6, 5, 8, 0) 23%), linear-gradient(180deg, rgba(6, 5, 8, 0.5) 0%, rgba(6, 5, 8, 0) 13%); }
+body.narrow #ui::before { background: linear-gradient(0deg, rgba(6, 5, 8, 0.9) 0%, rgba(6, 5, 8, 0.5) 20%, rgba(6, 5, 8, 0) 34%), linear-gradient(180deg, rgba(6, 5, 8, 0.78) 0%, rgba(6, 5, 8, 0.3) 22%, rgba(6, 5, 8, 0) 36%); }
+#ui button, #ui a { pointer-events: auto; }
+body.touring #ui, body.bare #ui { opacity: 0; visibility: hidden; transition: opacity 0.5s ease, visibility 0s 0.5s; }
+body.bare #tour { display: none; }
+
+/* ---------- top bar */
+.top { position: absolute; left: 0; right: 0; top: 0; padding: var(--pad); display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand svg { flex: none; color: var(--accent); }
+.brand b { display: block; font-family: var(--mono); font-weight: 500; font-size: 12px; letter-spacing: 0.26em; color: var(--ink); white-space: nowrap; }
+.brand span { display: block; margin-top: 2px; }
+.tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.moods { display: flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.mood { display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 10px; border-radius: 999px; color: var(--ink-2); font-size: 13px; white-space: nowrap; transition: background 0.3s, color 0.3s; }
+.mood i { width: 10px; height: 10px; border-radius: 50%; background: var(--sw); box-shadow: 0 0 10px var(--sw); }
+.mood small { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.14em; color: var(--ink-3); }
+.mood[aria-checked="true"] { background: rgba(244, 239, 230, 0.10); color: var(--ink); }
+.mood:hover { color: var(--ink); }
+.icon { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--ink-2); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: color 0.25s, border-color 0.25s, background 0.25s; }
+.icon:hover { color: var(--ink); border-color: var(--ink-3); }
+.icon[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+
+/* ---------- title block */
+.hero { position: absolute; left: var(--pad); top: 50%; transform: translateY(-51%); width: min(35vw, 470px); display: flex; flex-direction: column; gap: 18px; }
+.eyebrow { margin: 0; display: flex; gap: 14px; align-items: center; }
+.eyebrow::before { content: ""; width: 34px; height: 1px; background: var(--accent); }
+.latin { margin: 0 0 -14px; font-family: var(--display); font-style: italic; font-weight: 400; font-size: clamp(22px, 2.5vw, 38px); line-height: 1.1; color: var(--ink-2); letter-spacing: 0.01em; }
+h1 { margin: 0; font-family: var(--cjk); font-weight: 900; font-size: clamp(46px, 6.3vw, 98px); line-height: 1.04; letter-spacing: 0.02em; text-wrap: balance;
+  background: linear-gradient(180deg, #fff 8%, var(--accent) 92%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+h1 small { display: block; margin-top: 10px; font-weight: 500; font-size: 0.27em; letter-spacing: 0.5em; color: var(--ink-2); -webkit-text-fill-color: var(--ink-2); }
+.lede { margin: 0; max-width: 31em; color: var(--ink-2); font-size: 14px; line-height: 1.85; }
+.specs { margin: 4px 0 0; display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 0; border-top: 1px solid var(--line); }
+.specs div { display: flex; flex-direction: column-reverse; gap: 2px; padding: 14px 20px 0 0; margin-right: 20px; border-right: 1px solid var(--line); }
+.specs div:last-child { border-right: 0; margin-right: 0; padding-right: 0; }
+.specs dt { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.specs dd { margin: 0; font-family: var(--display); font-size: clamp(22px, 2.1vw, 31px); line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+.cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.btn { display: inline-flex; align-items: center; gap: 12px; height: 50px; padding: 0 20px 0 16px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 15px; letter-spacing: 0.12em; transition: border-color 0.25s, background 0.25s, color 0.25s, transform 0.25s; }
+.btn small { display: block; font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.14em; opacity: 0.66; margin-top: 1px; }
+.btn span { text-align: left; line-height: 1.2; }
+.btn svg { flex: none; }
+.btn:hover { border-color: var(--ink-3); transform: translateY(-1px); }
+.btn.primary { background: linear-gradient(100deg, #fff8ea -30%, var(--accent) 60%); color: var(--accent-ink); border-color: transparent; font-weight: 600; box-shadow: 0 8px 34px -12px var(--accent); }
+.btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.keys { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11.5px; color: var(--ink-3); }
+.keys kbd { font-family: var(--mono); font-size: 10px; color: var(--ink-2); border: 1px solid var(--line); border-radius: 3px; padding: 1px 6px; margin-right: 5px; }
+
+/* ---------- bottom bar */
+.bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: var(--pad); display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+.views { display: flex; align-items: flex-end; min-width: 0; }
+.views > span { padding: 0 18px 9px 0; white-space: nowrap; }
+.view { position: relative; padding: 8px 18px 8px 0; margin-right: 18px; text-align: left; color: var(--ink-2); white-space: nowrap; transition: color 0.25s; }
+.view::after { content: ""; position: absolute; left: 0; right: 18px; bottom: 0; height: 1px; background: var(--line); transition: background 0.3s, height 0.3s; }
+.view em { display: block; font-style: normal; font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.14em; color: var(--ink-3); }
+.view strong { display: block; font-family: var(--cjk); font-weight: 500; font-size: 16px; letter-spacing: 0.14em; }
+.view:hover { color: var(--ink); }
+.view[aria-pressed="true"] { color: var(--ink); }
+.view[aria-pressed="true"]::after { background: var(--accent); height: 2px; }
+.view[aria-pressed="true"] em { color: var(--accent); }
+.stats { display: flex; gap: 22px; align-items: flex-end; text-align: right; }
+.stats div { display: flex; flex-direction: column; }
+.stats b { font-family: var(--display); font-weight: 500; font-size: 20px; line-height: 1.1; font-variant-numeric: tabular-nums lining-nums; }
+.colophon { position: absolute; left: var(--pad); right: var(--pad); bottom: 8px; display: flex; justify-content: space-between; gap: 12px; font-size: 9px; opacity: 0.8; white-space: nowrap; overflow: hidden; }
+
+/* ---------- hotspots pinned to the sculpture: click one to fly to its close-up */
+.spot { position: absolute; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; opacity: 0; visibility: hidden; transition: opacity 0.5s ease, visibility 0s 0.5s; will-change: transform; }
+body.labels .spot { opacity: 1; visibility: visible; transition: opacity 0.5s ease; }
+.spot i { position: absolute; inset: 11px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 12px 2px var(--accent); }
+.spot::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; border: 1px solid var(--accent); animation: pulse 2.8s ease-out infinite; }
+.spot::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.55); }
+.spot span { position: absolute; left: 36px; top: 50%; transform: translate(-6px, -50%); white-space: nowrap; padding: 7px 12px 6px; text-align: left; background: rgba(10, 8, 12, 0.84); border: 1px solid var(--line); border-radius: 3px; font-family: var(--cjk); font-size: 13px; letter-spacing: 0.1em; color: var(--ink); opacity: 0; transition: opacity 0.25s, transform 0.25s; pointer-events: none; }
+.spot span small { display: block; margin-top: 2px; color: var(--accent); }
+.spot span b { font-family: var(--mono); font-weight: 400; font-size: 11px; color: var(--ink-2); }
+.spot.left span { left: auto; right: 36px; transform: translate(6px, -50%); }
+.spot:hover span, .spot:focus-visible span { opacity: 1; transform: translate(0, -50%); }
+@keyframes pulse { 0% { transform: scale(0.55); opacity: 0.95; } 100% { transform: scale(1.7); opacity: 0; } }
+
+/* ---------- tour */
+#tour { position: fixed; inset: 0; pointer-events: none; visibility: hidden; }
+body.touring #tour { visibility: visible; }
+#tour::before, #tour::after { content: ""; position: absolute; left: 0; right: 0; height: 9.5vh; background: #000; transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.1, 1); }
+#tour::before { top: 0; transform: translateY(-101%); }
+#tour::after { bottom: 0; transform: translateY(101%); }
+body.touring #tour::before, body.touring #tour::after { transform: none; }
+#tour > * { position: absolute; z-index: 1; opacity: 0; transition: opacity 0.6s ease 0.3s; }
+body.touring #tour > * { opacity: 1; }
+.tour-top { right: var(--pad); top: calc(9.5vh + 18px); display: flex; gap: 10px; }
+.tour-top button { pointer-events: auto; height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); font-size: 13px; letter-spacing: 0.12em; display: flex; align-items: center; gap: 10px; }
+.tour-top button:hover { border-color: var(--ink-3); }
+.tour-top kbd { font-family: var(--mono); font-size: 9.5px; color: var(--ink-3); border: 1px solid var(--line); border-radius: 3px; padding: 1px 5px; }
+#act { left: var(--pad); bottom: calc(9.5vh + 26px); }
+#act > * { margin: 0; }
+#actZh { font-family: var(--cjk); font-weight: 700; font-size: clamp(30px, 4vw, 54px); letter-spacing: 0.16em; line-height: 1.2; text-shadow: 0 2px 30px rgba(0, 0, 0, 0.8); }
+#actEn { font-family: var(--display); font-style: italic; font-size: clamp(15px, 1.5vw, 21px); color: var(--ink-2); }
+#actNo { color: var(--accent); margin-bottom: 8px !important; }
+#act.in > * { animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+#act.in > :nth-child(2) { animation-delay: 0.08s; }
+#act.in > :nth-child(3) { animation-delay: 0.16s; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.tour-foot { right: var(--pad); bottom: calc(9.5vh + 30px); width: min(40vw, 420px); display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+#tourBar { display: flex; gap: 5px; width: 100%; }
+#tourBar i { height: 2px; background: var(--line); flex: 1 1 0; overflow: hidden; }
+#tourBar b { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); }
+
+/* ---------- no WebGL */
+#nogl { display: none; position: fixed; inset: 0; place-items: center; padding: 32px; text-align: center; background: var(--bg); }
+body.nogl #nogl { display: grid; }
+body.nogl #ui, body.nogl #tour { display: none; }
+#nogl p { max-width: 30em; color: var(--ink-2); }
+#nogl h2 { font-family: var(--cjk); font-size: 26px; margin: 0 0 10px; }
+
+/* ---------- narrow screens: title on top, controls stacked at the bottom */
+body.narrow .hero { top: calc(var(--pad) + 58px); transform: none; width: auto; right: var(--pad); gap: 8px; }
+body.narrow .eyebrow, body.narrow .lede, body.narrow .specs, body.narrow .keys, body.narrow .colophon, body.narrow .stats, body.narrow .spot { display: none; }
+body.narrow .latin { font-size: 19px; margin-bottom: -6px; }
+body.narrow h1 { font-size: clamp(34px, 10vw, 54px); }
+body.narrow h1 small { margin-top: 6px; font-size: 0.32em; letter-spacing: 0.36em; }
+body.narrow .cta { position: fixed; left: var(--pad); right: var(--pad); bottom: calc(var(--pad) + 62px); margin: 0; }
+body.narrow .btn { height: 46px; flex: 1 1 auto; justify-content: center; font-size: 14px; }
+body.narrow .bottom { padding-top: 0; }
+body.narrow .views { overflow-x: auto; width: 100%; pointer-events: auto; scrollbar-width: none; }
+body.narrow .views > span { display: none; }
+body.narrow .brand span, body.narrow .mood small, body.narrow .mood b { display: none; }
+body.narrow .mood { padding: 9px; }
+body.narrow .tour-foot { width: 46vw; }
+@media (max-width: 480px) { .brand b { font-size: 10px; letter-spacing: 0.16em; } .tools { gap: 6px; } .icon { width: 34px; height: 34px; } #btnWire { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01s !important; animation-duration: 0.01s !important; } }
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="铂金鹈鹕骑钻石单车的实时三维雕塑，可拖拽环绕"></canvas>
+
+<div id="ui">
+  <header class="top">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><circle cx="17" cy="17" r="16"/><path d="M9 14.5 13 10h8l4 4.5L17 25z"/><path d="M9 14.5h16M13 10l4 4.5 4-4.5M17 14.5V25"/></svg>
+      <div><b>PELECANUS VELOCIPES</b><span class="mono">动态雕塑 · 实时 WebGL</span></div>
+    </div>
+    <div class="tools">
+      <div class="moods" role="radiogroup" aria-label="灯光氛围">
+        <button class="mood" role="radio" data-mood="eclipse" aria-checked="true" style="--sw:#ffb04a"><i></i><b>日蚀</b><small>ECLIPSE</small></button>
+        <button class="mood" role="radio" data-mood="polar" aria-checked="false" style="--sw:#5cc4ff"><i></i><b>极夜</b><small>POLAR</small></button>
+        <button class="mood" role="radio" data-mood="dusk" aria-checked="false" style="--sw:#ff6f97"><i></i><b>霞光</b><small>AFTERGLOW</small></button>
+      </div>
+      <button class="icon" id="btnLights" aria-pressed="true" aria-label="影棚灯" title="影棚灯 (L)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M13 3l-1.4 1.4M4.4 11.6 3 13"/></svg></button>
+      <button class="icon" id="btnWire" aria-pressed="false" aria-label="线框" title="线框 (W)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M8 1.5 14 5v6l-6 3.5L2 11V5zM2 5l6 3.5L14 5M8 8.5v6"/></svg></button>
+      <button class="icon" id="btnFull" aria-label="全屏" title="全屏 (F)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <p class="eyebrow mono"><span>动态雕塑</span><span>代码铸造</span><span>MMXXVI</span></p>
+    <p class="latin">Pelecanus velocipes</p>
+    <h1>铂金鹈鹕<small>骑钻石单车</small></h1>
+    <p class="lede">一只镜面铂金铸成的鹈鹕，蹬着通体剔透的钻石单车，从一轮日蚀前骑过。没有模型文件，也没有贴图：每片羽毛、每节链条、每个切面都由代码现场生成。</p>
+    <dl class="specs">
+      <div><dt>鎏金羽片</dt><dd id="spFeathers">0</dd></div>
+      <div><dt>钻石切面</dt><dd id="spFacets">0</dd></div>
+      <div><dt>金链节</dt><dd id="spLinks">0</dd></div>
+      <div><dt>模型文件与贴图</dt><dd>0</dd></div>
+    </dl>
+    <div class="cta">
+      <button class="btn primary" id="btnTour"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="11" cy="11" r="10"/><path d="M9 7.2v7.6L15 11z" fill="currentColor" stroke="none"/></svg><span>电影巡游<small id="tourLen">37 秒 · 六幕</small></span></button>
+      <button class="btn" id="btnOrbit" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><ellipse cx="11" cy="11" rx="10" ry="4.2"/><circle cx="11" cy="11" r="2.2"/></svg><span>自动环绕<small>ORBIT</small></span></button>
+    </div>
+    <p class="keys"><span><kbd>拖拽</kbd>环绕</span><span><kbd>滚轮</kbd>缩放</span><span><kbd>双击</kbd>复位</span><span><kbd>1–6</kbd>机位</span><span><kbd>T</kbd>巡游</span><span><kbd>M</kbd>氛围</span></p>
+  </section>
+
+  <button class="spot" data-anchor="bill" data-go="bill"><i></i><span>鎏金长喙 · 锤纹喉囊<small class="mono">看特写 03</small></span></button>
+  <button class="spot" data-anchor="wing" data-go="plumage"><i></i><span>随风颤动的飞羽<small class="mono">看特写 04</small></span></button>
+  <button class="spot left" data-anchor="chain" data-go="drive"><i></i><span>金链传动 <b id="gearing">36T × 15T</b><small class="mono">看特写 05</small></span></button>
+  <button class="spot" data-anchor="frame" data-go="wheel"><i></i><span>钻石车架 · 色散折射<small class="mono">看特写 06</small></span></button>
+
+  <footer class="bottom">
+    <nav class="views" aria-label="机位">
+      <span class="mono">机位</span>
+      <button class="view" data-view="hero" aria-pressed="true"><em>01 HERO</em><strong>全景</strong></button>
+      <button class="view" data-view="profile" aria-pressed="false"><em>02 PROFILE</em><strong>侧影</strong></button>
+      <button class="view" data-view="bill" aria-pressed="false"><em>03 BILL</em><strong>金喙</strong></button>
+      <button class="view" data-view="plumage" aria-pressed="false"><em>04 PLUMAGE</em><strong>飞羽</strong></button>
+      <button class="view" data-view="drive" aria-pressed="false"><em>05 DRIVETRAIN</em><strong>传动</strong></button>
+      <button class="view" data-view="wheel" aria-pressed="false"><em>06 CRYSTAL</em><strong>钻轮</strong></button>
+    </nav>
+    <div class="stats" aria-hidden="true">
+      <div><b id="stTris">0</b><span class="mono">三角面</span></div>
+      <div><b id="stCalls">0</b><span class="mono">绘制调用</span></div>
+      <div><b id="stFps">60</b><span class="mono">FPS</span></div>
+    </div>
+  </footer>
+  <div class="colophon mono"><span>three.js · <span id="shaders">8</span> 段自定义 GLSL · 解析式影棚反射 · 平面镜像 · HDR 泛光</span><span>零导入资产</span></div>
+</div>
+
+<div id="tour">
+  <div class="tour-top"><button id="btnNext">下一幕 <kbd>→</kbd></button><button id="btnExit">退出 <kbd>ESC</kbd></button></div>
+  <div id="act"><p class="mono" id="actNo">第一幕 · 01 / 06</p><p id="actZh">环中骑手</p><p id="actEn">The rider in the ring</p></div>
+  <div class="tour-foot"><div id="tourBar"></div><span class="mono" id="tourClock">00:00 / 00:37</span></div>
+</div>
+
+<div id="nogl"><div><h2>这件雕塑需要 WebGL 2</h2><p>当前浏览器没有提供 WebGL 2，所以无法实时渲染。请换用新版 Chrome、Edge、Safari 或 Firefox，并确认已开启硬件加速。</p></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script>if (!window.THREE) { document.body.classList.add('nogl'); document.querySelector('#nogl p').textContent = '渲染库 three.js 没有加载成功，请检查网络后刷新页面。'; }</script>
+<script src="js/glsl.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/model.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
